@@ -14,10 +14,24 @@ const nav = [
   { href: '/', label: 'JV' },
   { href: '/philosophie', label: 'Philosophie' },
   { href: '/ueber-mich', label: 'Über mich' },
-  { href: '/angebot', label: 'Angebot' },
+  {
+    href: '/angebot',
+    label: 'Angebot',
+    // Dropdown wie auf der Squarespace-Seite (Ordner „Angebot“)
+    children: [
+      { href: '/angebot/#ueberblick', label: 'Überblick' },
+      { href: '/angebot/#psychologische-familienberatung', label: 'Psychologische Familienberatung' },
+      { href: '/angebot/#therapie', label: 'Therapie' },
+      { href: '/angebot/#coaching', label: 'Coaching' },
+      { href: '/angebot/#mentale-gesundheit', label: 'Mentale Gesundheit' },
+      { href: '/angebot/#konditionen', label: 'Konditionen' },
+    ],
+  },
   { href: '/kontakt', label: 'Kontakt' },
   { href: '/vogelperspektiven', label: 'Vogelperspektiven' },
 ];
+// Pfeil-Icon von der Squarespace-Seite (zeigt nach unten, per CSS gedreht)
+const arrow = '<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M18 7L11 14L4 7" fill="none" stroke="currentColor" /></svg>';
 const isActive = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'));
 ---
 <!doctype html>
@@ -39,11 +53,22 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
   <body>
     <a class="hp" href="#inhalt">Zum Inhalt springen</a>
     <header class="site-header">
-      <a class="brand" href="/">JV</a>
       <nav class="nav" aria-label="Hauptnavigation">
-        {nav.map((n) => (
-          <a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>{n.label}</a>
-        ))}
+        {nav.map((n) =>
+          n.children ? (
+            <div class="nav-folder">
+              <a class="nav-folder__title" href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>
+                {n.label}<span class="nav-folder__arrow" set:html={arrow} />
+              </a>
+              <div class="nav-folder__content" id={`menu-${n.href.slice(1)}`}>
+                <button class="nav-folder__back" type="button"><span class="nav-folder__arrow" set:html={arrow} />Zurück</button>
+                {n.children.map((c) => <a href={c.href}>{c.label}</a>)}
+              </div>
+            </div>
+          ) : (
+            <a href={n.href} aria-current={isActive(n.href) ? 'page' : undefined}>{n.label}</a>
+          )
+        )}
       </nav>
       <button class="menu-toggle" aria-label="Menü öffnen" aria-expanded="false">
         <span></span><span></span>
@@ -64,12 +89,32 @@ const isActive = (href: string) => (href === '/' ? path === '/' : path === href 
 
     <script is:inline>
       // Menü auf dem Handy
+      const b = document.body;
       const t = document.querySelector('.menu-toggle');
-      t.addEventListener('click', () => {
-        const open = document.body.classList.toggle('menu-open');
+      const mobile = matchMedia('(max-width: 767px)');
+      const setMenu = (open) => {
+        b.classList.toggle('menu-open', open);
+        if (!open) b.classList.remove('submenu-open');
         t.setAttribute('aria-expanded', open);
         t.setAttribute('aria-label', open ? 'Menü schließen' : 'Menü öffnen');
-      });
+      };
+      t.addEventListener('click', () => setMenu(!b.classList.contains('menu-open')));
+      // „Angebot“ öffnet auf dem Handy das Untermenü statt die Seite
+      document.querySelectorAll('.nav-folder__title').forEach((a) =>
+        a.addEventListener('click', (e) => {
+          if (!mobile.matches) return;
+          e.preventDefault();
+          b.classList.add('submenu-open');
+        })
+      );
+      document.querySelectorAll('.nav-folder__back').forEach((btn) =>
+        btn.addEventListener('click', () => b.classList.remove('submenu-open'))
+      );
+      // Sprunglinks auf derselben Seite: Menü danach schließen
+      document.querySelectorAll('.nav a:not(.nav-folder__title)').forEach((a) =>
+        a.addEventListener('click', () => setMenu(false))
+      );
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false); });
       // Sanftes Einblenden der Inhalte
       const els = [...document.querySelectorAll('.fade')];
       if ('IntersectionObserver' in window) {
